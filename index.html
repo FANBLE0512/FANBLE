@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>自宅ゲームリーダーボード</title>
+
+<style>
+body { 
+  font-family: Arial; 
+  background:#111; 
+  color:#fff; 
+  margin:0; 
+}
+
+/* タイトル */
+.title {
+  text-align:center;
+  font-size:36px;
+  margin:20px 0 10px;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  letter-spacing:2px;
+  color:#f0f0f0;
+  text-shadow:0 0 10px rgba(255,255,255,0.3);
+}
+
+/* タブ */
+.tabs { 
+  display:flex; 
+  background:#222; 
+  margin-top:10px;
+}
+.tab { 
+  padding:15px; 
+  cursor:pointer; 
+  flex:1; 
+  text-align:center; 
+  border-right:1px solid #333; 
+  border-radius:8px 8px 0 0;
+  background:#222;
+  transition:0.2s;
+}
+.tab:hover { background:#333; }
+.tab.active { background:#555; }
+
+/* テーブル */
+.table { 
+  width:100%; 
+  max-width:500px; 
+  margin:20px auto; 
+  border-collapse:collapse; 
+  background:#1e1e1e;
+  border-radius:12px;
+  padding:20px;
+  box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+.table th, .table td { 
+  padding:10px; 
+  border-bottom:1px solid #333; 
+}
+
+/* 得点色 */
+.score-positive { color:#4CAF50; font-weight:bold; }
+.score-negative { color:#F44336; font-weight:bold; }
+
+/* 順位の色とサイズ */
+.rank-1 { color:#FFD700; font-size:1.4em; font-weight:bold; }
+.rank-2 { color:#C0C0C0; font-size:1.25em; font-weight:bold; }
+.rank-3 { color:#CD7F32; font-size:1.2em; font-weight:bold; }
+</style>
+</head>
+
+<body>
+
+<h1 class="title">FANBLE’S LeaderBoards</h1>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab(event, 'shima')">四人麻雀</div>
+  <div class="tab" onclick="showTab(event, 'sanma')">三人麻雀</div>
+  <div class="tab" onclick="showTab(event, 'poker')">ポーカー</div>
+</div>
+
+<div id="content"></div>
+
+<script>
+// ★ 公開CSV URL（fetch用）
+const shimaURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSIHz4UJxiFnmyTVexb42VLjRe74kerDQgQvW5p1LfWby496JXsH94MeAuDSg2iocYBClJtPKS_CcuD/pub?gid=105342120&single=true&output=csv";
+const sanmaURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSIHz4UJxiFnmyTVexb42VLjRe74kerDQgQvW5p1LfWby496JXsH94MeAuDSg2iocYBClJtPKS_CcuD/pub?gid=797563766&single=true&output=csv";
+const pokerURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSIHz4UJxiFnmyTVexb42VLjRe74kerDQgQvW5p1LfWby496JXsH94MeAuDSg2iocYBClJtPKS_CcuD/pub?gid=337006100&single=true&output=csv";
+
+const sheets = {
+  shima: shimaURL,
+  sanma: sanmaURL,
+  poker: pokerURL
+};
+
+function showTab(e, key) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  e.target.classList.add("active");
+  loadSheet(key);
+}
+
+async function loadSheet(key) {
+  const url = sheets[key];
+
+  let csv;
+  try {
+    csv = await fetch(url).then(r => r.text());
+  } catch {
+    document.getElementById("content").innerHTML = "データを読み込めませんでした（公開URLを確認）";
+    return;
+  }
+
+  // ★ 空行を除去（これが超重要）
+  const rows = csv
+    .split("\n")
+    .map(r => r.trim())
+    .filter(r => r.length > 0);
+
+  // ★ A6〜A10 → index 5〜9
+  const target = rows.slice(5, 10);
+
+  let html = `<table class="table"><tr><th>順位</th><th>名前</th><th>得点</th></tr>`;
+
+  target.forEach((row, i) => {
+    const cols = row.split(",");
+    const name = cols[2];
+    const score = parseFloat(cols[3]);
+
+    if (!name || isNaN(score)) return;
+
+    const unit = key === "poker" ? "BB" : "Pts.";
+    const displayScore = (score >= 0 ? "+" : "") + score + unit;
+
+    const rankClass = i === 0 ? "rank-1"
+                    : i === 1 ? "rank-2"
+                    : i === 2 ? "rank-3"
+                    : "";
+
+    html += `
+      <tr>
+        <td class="${rankClass}">${i+1}</td>
+        <td>${name}</td>
+        <td class="${score >= 0 ? "score-positive" : "score-negative"}">${displayScore}</td>
+      </tr>`;
+  });
+
+  html += `</table>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+// 初期表示
+loadSheet("shima");
+</script>
+
+</body>
+</html>
